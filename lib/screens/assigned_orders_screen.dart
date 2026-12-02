@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../core/constants/app_constants.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/empty_state.dart';
+import '../core/widgets/paginated_scroll_builder.dart';
 import '../core/widgets/shimmer_loading.dart';
 import '../core/widgets/status_chip.dart';
 import '../models/delivery_order.dart';
@@ -108,17 +109,29 @@ class _AssignedOrdersScreenState extends State<AssignedOrdersScreen> {
                               ),
                             ],
                           )
-                        : ListView.separated(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
+                        : PaginatedScrollBuilder<DeliveryOrder>(
+                            items: filteredOrders,
+                            pageSize: 10,
+                            builder: (context, visibleOrders, hasMore) =>
+                                ListView.separated(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              itemCount:
+                                  visibleOrders.length + (hasMore ? 1 : 0),
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 12),
+                              itemBuilder: (context, index) {
+                                if (index >= visibleOrders.length) {
+                                  return const ScrollLoadMoreFooter(
+                                    color: AppColors.limeGreenDark,
+                                  );
+                                }
+                                final order = visibleOrders[index];
+                                return _buildOrderCard(context, order);
+                              },
                             ),
-                            itemCount: filteredOrders.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              final order = filteredOrders[index];
-                              return _buildOrderCard(context, order);
-                            },
                           ),
               ),
             ),

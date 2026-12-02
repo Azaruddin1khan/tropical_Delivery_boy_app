@@ -19,8 +19,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   Widget _buildCurrentBody() {
     if (_currentIndex == 1) {
-      return const BarcodeScannerScreen(
-        key: ValueKey('active_tab_scanner'),
+      return BarcodeScannerScreen(
+        key: const ValueKey('active_tab_scanner'),
+        onActionCompleted: () {
+          if (mounted) {
+            setState(() => _currentIndex = 0);
+          }
+        },
       );
     }
     return IndexedStack(

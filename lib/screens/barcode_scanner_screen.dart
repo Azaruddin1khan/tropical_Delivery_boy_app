@@ -11,10 +11,12 @@ import 'order_details_screen.dart';
 
 class BarcodeScannerScreen extends StatefulWidget {
   final String? targetOrderCode;
+  final VoidCallback? onActionCompleted;
 
   const BarcodeScannerScreen({
     super.key,
     this.targetOrderCode,
+    this.onActionCompleted,
   });
 
   @override
@@ -227,11 +229,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
         _isTargetDrop ||
         order.status == DeliveryOrderStatus.outForDelivery;
 
-    _showScanResultBottomSheet(
-      context,
-      order,
-      forceDropHandover: isDropAction,
-    );
+    _showScanResultBottomSheet(context, order, forceDropHandover: isDropAction);
     return true;
   }
 
@@ -446,13 +444,13 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (bottomSheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => SafeArea(
+        builder: (sheetContext, setSheetState) => SafeArea(
           child: Padding(
             padding: EdgeInsets.fromLTRB(
               20,
               16,
               20,
-              MediaQuery.of(context).viewInsets.bottom + 16,
+              MediaQuery.of(sheetContext).viewInsets.bottom + 16,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -916,8 +914,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                               color: selectedPaymentMethod == 'cash'
                                   ? const Color(0xFF059669)
                                   : (selectedPaymentMethod == 'credit_card'
-                                      ? AppColors.oceanBlue
-                                      : const Color(0xFF7C3AED)),
+                                        ? AppColors.oceanBlue
+                                        : const Color(0xFF7C3AED)),
                             ),
                             const SizedBox(width: 5),
                             Expanded(
@@ -925,16 +923,16 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                                 selectedPaymentMethod == 'cash'
                                     ? 'Cash in hand to remit at store'
                                     : (selectedPaymentMethod == 'credit_card'
-                                        ? 'Charged via Card Machine (Credit Card)'
-                                        : 'Charged via Card Machine (Debit Card)'),
+                                          ? 'Charged via Card Machine (Credit Card)'
+                                          : 'Charged via Card Machine (Debit Card)'),
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: selectedPaymentMethod == 'cash'
                                       ? const Color(0xFF059669)
                                       : (selectedPaymentMethod == 'credit_card'
-                                          ? AppColors.oceanBlue
-                                          : const Color(0xFF7C3AED)),
+                                            ? AppColors.oceanBlue
+                                            : const Color(0xFF7C3AED)),
                                 ),
                               ),
                             ),
@@ -975,7 +973,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: isPickupAction
-                              ? AppColors.limeGreen // Green for Pickup
+                              ? AppColors
+                                    .limeGreen // Green for Pickup
                               : (isDropAction && !isPaymentConfirmed
                                     ? Colors.grey
                                     : AppColors.oceanBlue), // Sky Blue for Drop
@@ -988,8 +987,11 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                         onPressed: (isDropAction && !isPaymentConfirmed)
                             ? null
                             : () {
-                                Navigator.of(bottomSheetContext).pop();
+                                final screenNavigator = Navigator.of(context);
+                                final messenger = ScaffoldMessenger.of(context);
                                 final state = StaffStateScope.read(context);
+
+                                Navigator.of(bottomSheetContext).pop();
 
                                 if (isPickupAction) {
                                   state.updateOrderStatus(
@@ -1003,7 +1005,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                                             DeliveryOrderStatus.outForDelivery,
                                       );
 
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  messenger.showSnackBar(
                                     SnackBar(
                                       content: Text(
                                         'Order #${order.id} picked up! Starting navigation 🛵',
@@ -1012,16 +1014,20 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                                     ),
                                   );
 
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => DeliveryRouteMapScreen(
-                                        order: updatedOrder,
-                                      ),
+                                  final route = MaterialPageRoute(
+                                    builder: (_) => DeliveryRouteMapScreen(
+                                      order: updatedOrder,
                                     ),
                                   );
+                                  if (screenNavigator.canPop()) {
+                                    screenNavigator.pushReplacement(route);
+                                  } else {
+                                    widget.onActionCompleted?.call();
+                                    screenNavigator.push(route);
+                                  }
                                 } else if (order.orderType == 'pickup') {
                                   state.markOrderPickedUp(order.id);
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  messenger.showSnackBar(
                                     SnackBar(
                                       content: Text(
                                         'Order #${order.id} handed over at pickup counter! 🥡',
@@ -1029,6 +1035,11 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                                       backgroundColor: AppColors.oceanBlueDark,
                                     ),
                                   );
+                                  if (screenNavigator.canPop()) {
+                                    screenNavigator.pop();
+                                  } else {
+                                    widget.onActionCompleted?.call();
+                                  }
                                 } else {
                                   final methodToRecord =
                                       (isDropAction &&
@@ -1043,9 +1054,9 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                                       selectedPaymentMethod == 'credit_card'
                                       ? 'Credit Card (POS)'
                                       : (selectedPaymentMethod == 'debit_card'
-                                          ? 'Debit Card (POS)'
-                                          : 'Cash');
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                            ? 'Debit Card (POS)'
+                                            : 'Cash');
+                                  messenger.showSnackBar(
                                     SnackBar(
                                       content: Text(
                                         order.requiresCashCollection
@@ -1055,8 +1066,10 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                                       backgroundColor: AppColors.limeGreenDark,
                                     ),
                                   );
-                                  if (Navigator.of(context).canPop()) {
-                                    Navigator.of(context).pop();
+                                  if (screenNavigator.canPop()) {
+                                    screenNavigator.pop();
+                                  } else {
+                                    widget.onActionCompleted?.call();
                                   }
                                 }
                               },
@@ -1086,13 +1099,38 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
     });
   }
 
+  Widget _scannerCorner(Color color, bool top, bool left) {
+    final activeSide = BorderSide(color: color, width: 4);
+
+    return Container(
+      width: 25,
+      height: 25,
+      decoration: BoxDecoration(
+        border: Border(
+          top: top ? activeSide : BorderSide.none,
+          bottom: !top ? activeSide : BorderSide.none,
+          left: left ? activeSide : BorderSide.none,
+          right: !left ? activeSide : BorderSide.none,
+        ),
+        borderRadius: BorderRadius.only(
+          topLeft: top && left ? const Radius.circular(10) : Radius.zero,
+          topRight: top && !left ? const Radius.circular(10) : Radius.zero,
+          bottomLeft: !top && left ? const Radius.circular(10) : Radius.zero,
+          bottomRight: !top && !left ? const Radius.circular(10) : Radius.zero,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Determine Theme Color: Green for Pickup, Sky Blue for Drop, Neutral Yellow for general
+    // final themeColor = _isTargetPickup
+    //     ? AppColors.limeGreen
+    //     : (_isTargetDrop ? AppColors.oceanBlue : AppColors.tropicalYellow);
     final themeColor = _isTargetPickup
         ? AppColors.limeGreen
-        : (_isTargetDrop ? AppColors.oceanBlue : AppColors.tropicalYellow);
-
+        : AppColors.tropicalYellow;
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
@@ -1175,7 +1213,9 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                     size: 16,
                     color: _isTargetPickup
                         ? AppColors.limeGreenDark
-                        : (_isTargetDrop ? AppColors.oceanBlueDark : Colors.white70),
+                        : (_isTargetDrop
+                              ? AppColors.oceanBlueDark
+                              : Colors.white70),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -1282,7 +1322,10 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                 ),
-                                icon: const Icon(Icons.refresh_rounded, size: 18),
+                                icon: const Icon(
+                                  Icons.refresh_rounded,
+                                  size: 18,
+                                ),
                                 label: const Text('Restart Camera'),
                                 onPressed: _restartCamera,
                               ),
@@ -1303,42 +1346,46 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                   ),
 
                   // Translucent dark mask
+                  // Dark overlay with transparent scanning window
                   Positioned.fill(
                     child: IgnorePointer(
-                      child: Container(
-                        color: Colors.black.withValues(alpha: 0.35),
+                      child: CustomPaint(
+                        painter: _ScannerOverlayPainter(
+                          scanBoxSize: 270,
+                          borderRadius: 20,
+                        ),
                       ),
                     ),
                   ),
 
-                  // Viewfinder Frame (Styled dynamically with Green or Sky Blue theme)
+                  // Tropical Gyros Scanner Viewfinder
                   Container(
                     width: 270,
                     height: 270,
                     decoration: BoxDecoration(
-                      color: Colors.transparent,
+                      color: Colors.white.withValues(alpha: 0.025),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: themeColor, width: 2.5),
                     ),
                     child: Stack(
+                      clipBehavior: Clip.hardEdge,
                       children: [
-                        // Animated Scanning Laser Bar
+                        // Animated scanning laser
                         AnimatedBuilder(
                           animation: _animController,
                           builder: (context, child) {
                             return Positioned(
-                              top: _animController.value * 240 + 10,
+                              top: _animController.value * 230 + 12,
                               left: 10,
                               right: 10,
                               child: Container(
-                                height: 3.5,
+                                height: 1,
                                 decoration: BoxDecoration(
                                   color: themeColor,
                                   boxShadow: [
                                     BoxShadow(
-                                      color: themeColor.withValues(alpha: 0.85),
-                                      blurRadius: 10,
-                                      spreadRadius: 3,
+                                      color: themeColor.withValues(alpha: 0.8),
+                                      blurRadius: 5,
+                                      spreadRadius: 2,
                                     ),
                                   ],
                                 ),
@@ -1347,76 +1394,32 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                           },
                         ),
 
-                        // Viewfinder Corner Brackets
+                        // Top Left Corner
                         Align(
                           alignment: Alignment.topLeft,
-                          child: Container(
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(
-                              border: Border(
-                                top: BorderSide(color: themeColor, width: 4.5),
-                                left: BorderSide(color: themeColor, width: 4.5),
-                              ),
-                            ),
-                          ),
+                          child: _scannerCorner(themeColor, true, true),
                         ),
+
+                        // Top Right Corner
                         Align(
                           alignment: Alignment.topRight,
-                          child: Container(
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(
-                              border: Border(
-                                top: BorderSide(color: themeColor, width: 4.5),
-                                right: BorderSide(
-                                  color: themeColor,
-                                  width: 4.5,
-                                ),
-                              ),
-                            ),
-                          ),
+                          child: _scannerCorner(themeColor, true, false),
                         ),
+
+                        // Bottom Left Corner
                         Align(
                           alignment: Alignment.bottomLeft,
-                          child: Container(
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(
-                              border: Border(
-                                bottom: BorderSide(
-                                  color: themeColor,
-                                  width: 4.5,
-                                ),
-                                left: BorderSide(color: themeColor, width: 4.5),
-                              ),
-                            ),
-                          ),
+                          child: _scannerCorner(themeColor, false, true),
                         ),
+
+                        // Bottom Right Corner
                         Align(
                           alignment: Alignment.bottomRight,
-                          child: Container(
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(
-                              border: Border(
-                                bottom: BorderSide(
-                                  color: themeColor,
-                                  width: 4.5,
-                                ),
-                                right: BorderSide(
-                                  color: themeColor,
-                                  width: 4.5,
-                                ),
-                              ),
-                            ),
-                          ),
+                          child: _scannerCorner(themeColor, false, false),
                         ),
                       ],
                     ),
-                  ),
-
-                  // Prompt Pill
+                  ), // Prompt Pill
                   Positioned(
                     bottom: 24,
                     child: Container(
@@ -1460,7 +1463,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
 
             // 4. Bottom Card: Manual Code Entry ONLY (NO bypass tap buttons!)
             Container(
-              color: Colors.white,
+              color: AppColors.background,
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1534,5 +1537,45 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
         ),
       ),
     );
+  }
+}
+
+class _ScannerOverlayPainter extends CustomPainter {
+  final double scanBoxSize;
+  final double borderRadius;
+
+  const _ScannerOverlayPainter({
+    required this.scanBoxSize,
+    required this.borderRadius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scanRect = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height / 2),
+      width: scanBoxSize,
+      height: scanBoxSize,
+    );
+
+    final overlayPath = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRRect(
+        RRect.fromRectAndRadius(scanRect, Radius.circular(borderRadius)),
+      );
+
+    canvas.drawPath(
+      overlayPath,
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.65)
+        ..style = PaintingStyle.fill
+        ..isAntiAlias = true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScannerOverlayPainter oldDelegate) {
+    return oldDelegate.scanBoxSize != scanBoxSize ||
+        oldDelegate.borderRadius != borderRadius;
   }
 }

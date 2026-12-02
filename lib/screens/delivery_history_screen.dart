@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../core/constants/app_constants.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/empty_state.dart';
+import '../core/widgets/paginated_scroll_builder.dart';
 import '../core/widgets/shimmer_loading.dart';
 import '../core/widgets/status_chip.dart';
 import '../models/delivery_order.dart';
@@ -134,17 +135,29 @@ class DeliveryHistoryScreen extends StatelessWidget {
                               ),
                             ],
                           )
-                        : ListView.separated(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
+                        : PaginatedScrollBuilder<DeliveryOrder>(
+                            items: history,
+                            pageSize: 10,
+                            builder: (context, visibleHistory, hasMore) =>
+                                ListView.separated(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              itemCount:
+                                  visibleHistory.length + (hasMore ? 1 : 0),
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 12),
+                              itemBuilder: (context, index) {
+                                if (index >= visibleHistory.length) {
+                                  return const ScrollLoadMoreFooter(
+                                    color: AppColors.limeGreenDark,
+                                  );
+                                }
+                                final order = visibleHistory[index];
+                                return _buildHistoryCard(context, order);
+                              },
                             ),
-                            itemCount: history.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              final order = history[index];
-                              return _buildHistoryCard(context, order);
-                            },
                           ),
               ),
             ),
