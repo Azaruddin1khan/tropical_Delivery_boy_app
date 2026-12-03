@@ -21,7 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _isLoading = false;
-  StaffRole _selectedRole = StaffRole.deliveryStaff;
+  final StaffRole _selectedRole = StaffRole.deliveryStaff;
 
   @override
   void dispose() {
@@ -61,30 +61,6 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       );
     }
-  }
-
-  void _autofillStaff() {
-    setState(() {
-      _selectedRole = StaffRole.deliveryStaff;
-      _usernameController.text = 'driver.devon@tropicalgyros.com';
-      _passwordController.text = 'StaffPass2026!';
-    });
-  }
-
-  void _autofillMarco() {
-    setState(() {
-      _selectedRole = StaffRole.deliveryStaff;
-      _usernameController.text = 'marco.p@tropicaldelivery.com';
-      _passwordController.text = 'StaffPass2026!';
-    });
-  }
-
-  void _autofillAjju() {
-    setState(() {
-      _selectedRole = StaffRole.deliveryStaff;
-      _usernameController.text = 'ajju@yopmail.com';
-      _passwordController.text = 'Ajju@123';
-    });
   }
 
   @override
@@ -300,99 +276,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     variant: ButtonVariant.primary,
                     width: double.infinity,
                     onPressed: _handleLogin,
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Quick Demo Autofill section
-                  const Text(
-                    'Quick Demo Autofill:',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      icon: const Icon(
-                        Icons.flash_on_rounded,
-                        size: 16,
-                        color: AppColors.tropicalYellowDark,
-                      ),
-                      onPressed: _autofillStaff,
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.border),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      label: const Text(
-                        'Autofill: Devon Miller (Eco Scooter)',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      icon: const Icon(
-                        Icons.electric_scooter_rounded,
-                        size: 16,
-                        color: AppColors.limeGreenDark,
-                      ),
-                      onPressed: _autofillMarco,
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.border),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      label: const Text(
-                        'Autofill: Marco Pinder (Live Radar)',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      icon: const Icon(
-                        Icons.two_wheeler_rounded,
-                        size: 16,
-                        color: AppColors.oceanBlueDark,
-                      ),
-                      onPressed: _autofillAjju,
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.border),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      label: const Text(
-                        'Autofill: Ajju (Motorcycle)',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                    ),
                   ),
                 ],
               ),
