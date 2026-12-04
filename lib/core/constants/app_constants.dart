@@ -6,8 +6,7 @@ class AppConstants {
   // Centralized Official Restaurant Configuration
   // Tropical Gyros Flagship: Rosetta Street & Mackey Street, Palmdale, Nassau, Bahamas
   static const String restaurantName = 'Tropical Gyros Flagship';
-  static const String restaurantAddress =
-      'Rosetta Street & Mackey Street, Palmdale, Nassau, Bahamas';
+  static const String restaurantAddress = '20 Rosetta St, Nassau, Bahamas';
   static const String restaurantPhone = '+1 (242) 462-6299';
   static const String restaurantPhoneDialable = '+12424626299';
   static const String restaurantPhoneSecondary = '+1 (242) 603-5752';
