@@ -33,6 +33,8 @@ class DeliveryOrder {
   final String? assignedDriverId;
   final String? assignedDriverName;
   final String? paymentCollectedMethod; // 'cash', 'credit_card', 'debit_card'
+  final double? deliveryLatitude;
+  final double? deliveryLongitude;
 
   const DeliveryOrder({
     required this.id,
@@ -56,6 +58,8 @@ class DeliveryOrder {
     this.assignedDriverId,
     this.assignedDriverName,
     this.paymentCollectedMethod,
+    this.deliveryLatitude,
+    this.deliveryLongitude,
   });
 
   bool get isCashOnDelivery =>
@@ -196,6 +200,12 @@ class DeliveryOrder {
       assignedDriverName: json['assignedDriverName'] as String?,
       paymentCollectedMethod: json['paymentCollectedMethod'] as String? ??
           json['collectedPaymentMethod'] as String?,
+      deliveryLatitude: (json['deliveryAddress'] is Map)
+          ? (json['deliveryAddress']['latitude'] as num?)?.toDouble()
+          : (json['deliveryLatitude'] as num?)?.toDouble(),
+      deliveryLongitude: (json['deliveryAddress'] is Map)
+          ? (json['deliveryAddress']['longitude'] as num?)?.toDouble()
+          : (json['deliveryLongitude'] as num?)?.toDouble(),
     );
   }
 

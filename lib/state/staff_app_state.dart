@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_constants.dart';
@@ -29,11 +30,22 @@ class StaffAppState extends ChangeNotifier {
   SharedPreferences? _prefs;
   bool _isInitialized = false;
   bool _isLoadingOrders = false;
+  StreamSubscription<Position>? _positionSub;
+  DateTime? _lastLocationSentAt;
+  double? _liveLatitude;
+  double? _liveLongitude;
+  double _liveSpeedKmh = 0.0;
+  double _liveHeadingDeg = 0.0;
 
   StaffUser? get currentUser => _currentUser;
   bool get isAuthenticated => _currentUser != null;
   bool get isInitialized => _isInitialized;
   bool get isLoadingOrders => _isLoadingOrders;
+  bool get hasLiveGps => _liveLatitude != null && _liveLongitude != null;
+  double? get liveLatitude => _liveLatitude;
+  double? get liveLongitude => _liveLongitude;
+  double get liveSpeedKmh => _liveSpeedKmh;
+  double get liveHeadingDeg => _liveHeadingDeg;
   List<DeliveryOrder> get assignedOrders => List.unmodifiable(_assignedOrders);
   List<DeliveryOrder> get deliveryHistory =>
       List.unmodifiable(_deliveryHistory);
@@ -45,11 +57,75 @@ class StaffAppState extends ChangeNotifier {
         refreshOrders();
       }
     });
+    _startLiveGps();
   }
 
   void _stopPolling() {
     _pollingTimer?.cancel();
     _pollingTimer = null;
+    _positionSub?.cancel();
+    _positionSub = null;
+  }
+
+  Future<void> _startLiveGps() async {
+    if (_positionSub != null || _currentUser == null) return;
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) return;
+
+      LocationPermission perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        return;
+      }
+
+      final initialPos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+      _handlePositionUpdate(initialPos, forceSend: true);
+
+      _positionSub = Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: 8,
+        ),
+      ).listen((pos) => _handlePositionUpdate(pos));
+    } catch (e) {
+      debugPrint('StaffAppState._startLiveGps note: $e');
+    }
+  }
+
+  void _handlePositionUpdate(Position pos, {bool forceSend = false}) {
+    _liveLatitude = pos.latitude;
+    _liveLongitude = pos.longitude;
+    _liveSpeedKmh = (pos.speed * 3.6).clamp(0.0, 120.0);
+    _liveHeadingDeg = pos.heading.isFinite ? pos.heading : 0.0;
+    notifyListeners();
+
+    final driverId = _currentUser?.id;
+    if (driverId == null) return;
+
+    final now = DateTime.now();
+    if (!forceSend &&
+        _lastLocationSentAt != null &&
+        now.difference(_lastLocationSentAt!).inSeconds < 4) {
+      return;
+    }
+    _lastLocationSentAt = now;
+    unawaited(
+      DeliveryApiService.updateDriverLocation(
+        driverId: driverId,
+        latitude: pos.latitude,
+        longitude: pos.longitude,
+        speedKmh: _liveSpeedKmh,
+        headingDeg: _liveHeadingDeg,
+      ),
+    );
   }
 
   @override

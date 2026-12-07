@@ -25,14 +25,26 @@ class _DeliveryRouteMapScreenState extends State<DeliveryRouteMapScreen>
   late final MapController _mapController;
   late final AnimationController _animController;
 
-  // Dynamic restaurant coordinates synced from Admin settings (Nassau fallback)
+  // Dynamic restaurant & customer coordinates synced from live settings and order
   ll.LatLng get storeLocation => ll.LatLng(
     AppConstants.dynamicRestaurantLatitude,
     AppConstants.dynamicRestaurantLongitude,
   );
-  static final ll.LatLng customerLocation = kNassauStreetRoute.last;
+  ll.LatLng get customerLocation {
+    if (widget.order.deliveryLatitude != null &&
+        widget.order.deliveryLongitude != null &&
+        widget.order.deliveryLatitude != 0.0 &&
+        widget.order.deliveryLongitude != 0.0) {
+      return ll.LatLng(
+        widget.order.deliveryLatitude!,
+        widget.order.deliveryLongitude!,
+      );
+    }
+    return kNassauStreetRoute.last;
+  }
 
   bool _isNavigating = true;
+  final bool _useSimulatedRoute = false;
 
   @override
   void initState() {
@@ -299,8 +311,11 @@ class _DeliveryRouteMapScreenState extends State<DeliveryRouteMapScreen>
               AnimatedBuilder(
                 animation: _animController,
                 builder: (context, _) {
+                  final state = StaffStateScope.of(context);
                   final t = _animController.value;
-                  final courierPos = _getCourierPosition(t);
+                  final courierPos = (!_useSimulatedRoute && state.hasLiveGps)
+                      ? ll.LatLng(state.liveLatitude!, state.liveLongitude!)
+                      : _getCourierPosition(t);
                   final distanceMeters = _getDistanceToDropMeters(courierPos);
                   final isNearDrop =
                       distanceMeters <=
@@ -363,10 +378,18 @@ class _DeliveryRouteMapScreenState extends State<DeliveryRouteMapScreen>
               AnimatedBuilder(
                 animation: _animController,
                 builder: (context, _) {
+                  final state = StaffStateScope.of(context);
                   final t = _animController.value;
-                  final courierPos = _getCourierPosition(t);
-                  final heading = _getHeadingAngle(t);
-                  final speed = 24 + (math.sin(t * 12) * 8).abs().toInt();
+                  final useLive = !_useSimulatedRoute && state.hasLiveGps;
+                  final courierPos = useLive
+                      ? ll.LatLng(state.liveLatitude!, state.liveLongitude!)
+                      : _getCourierPosition(t);
+                  final heading = useLive
+                      ? state.liveHeadingDeg * (math.pi / 180.0)
+                      : _getHeadingAngle(t);
+                  final speed = useLive
+                      ? state.liveSpeedKmh.round()
+                      : 24 + (math.sin(t * 12) * 8).abs().toInt();
                   final distanceMeters = _getDistanceToDropMeters(courierPos);
                   final isNearDrop =
                       distanceMeters <=

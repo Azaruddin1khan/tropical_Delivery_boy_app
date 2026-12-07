@@ -383,4 +383,34 @@ class DeliveryApiService {
     }
     return null;
   }
+
+  static Future<bool> updateDriverLocation({
+    required String driverId,
+    required double latitude,
+    required double longitude,
+    double speedKmh = 0.0,
+    double headingDeg = 0.0,
+  }) async {
+    try {
+      final base = await getBaseUrl();
+      final uri = Uri.parse('$base/api/delivery-boy/location');
+      final response = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'driverId': driverId,
+              'latitude': latitude,
+              'longitude': longitude,
+              'speedKmh': speedKmh,
+              'headingDeg': headingDeg,
+            }),
+          )
+          .timeout(const Duration(seconds: 4));
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('DeliveryApiService.updateDriverLocation note: $e');
+      return false;
+    }
+  }
 }
