@@ -366,4 +366,21 @@ class DeliveryApiService {
     final res = await verifyCodeResult(code, driverId: driverId);
     return res.order;
   }
+
+  static Future<Map<String, dynamic>?> fetchRestaurantSettings() async {
+    try {
+      final base = await getBaseUrl();
+      final uri = Uri.parse('$base/api/customer/settings');
+      final response = await http.get(uri).timeout(const Duration(seconds: 5));
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        if (decoded['success'] == true && decoded['data'] is Map<String, dynamic>) {
+          return decoded['data'] as Map<String, dynamic>;
+        }
+      }
+    } catch (e) {
+      debugPrint('DeliveryApiService.fetchRestaurantSettings note: $e');
+    }
+    return null;
+  }
 }

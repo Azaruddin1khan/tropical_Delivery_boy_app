@@ -25,8 +25,11 @@ class _DeliveryRouteMapScreenState extends State<DeliveryRouteMapScreen>
   late final MapController _mapController;
   late final AnimationController _animController;
 
-  // Nassau, Bahamas Key Landmarks
-  static final ll.LatLng storeLocation = kNassauStreetRoute.first;
+  // Dynamic restaurant coordinates synced from Admin settings (Nassau fallback)
+  ll.LatLng get storeLocation => ll.LatLng(
+    AppConstants.dynamicRestaurantLatitude,
+    AppConstants.dynamicRestaurantLongitude,
+  );
   static final ll.LatLng customerLocation = kNassauStreetRoute.last;
 
   bool _isNavigating = true;
@@ -175,8 +178,8 @@ class _DeliveryRouteMapScreenState extends State<DeliveryRouteMapScreen>
       });
     }
 
-    // Initial camera centered comfortably on Nassau route
-    const initialCenter = ll.LatLng(25.0590, -77.3750);
+    // Initial camera centered on live dynamic store location
+    final initialCenter = storeLocation;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -275,12 +278,12 @@ class _DeliveryRouteMapScreenState extends State<DeliveryRouteMapScreen>
           // 1. High-Performance OpenStreetMap
           FlutterMap(
             mapController: _mapController,
-            options: const MapOptions(
+            options: MapOptions(
               initialCenter: initialCenter,
               initialZoom: 14.0,
               minZoom: 3.0,
               maxZoom: 19.0,
-              interactionOptions: InteractionOptions(
+              interactionOptions: const InteractionOptions(
                 flags: InteractiveFlag.all,
               ),
             ),

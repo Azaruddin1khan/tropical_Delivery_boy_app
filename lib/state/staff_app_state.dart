@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/constants/app_constants.dart';
 import '../models/staff_user.dart';
 import '../models/delivery_order.dart';
 import '../services/api_service.dart';
@@ -212,6 +213,22 @@ class StaffAppState extends ChangeNotifier {
       notifyListeners();
     }
     try {
+      final settings = await DeliveryApiService.fetchRestaurantSettings();
+      if (settings != null) {
+        if (settings['restaurantLatitude'] != null) {
+          AppConstants.dynamicRestaurantLatitude =
+              (settings['restaurantLatitude'] as num).toDouble();
+        }
+        if (settings['restaurantLongitude'] != null) {
+          AppConstants.dynamicRestaurantLongitude =
+              (settings['restaurantLongitude'] as num).toDouble();
+        }
+        if (settings['maxDeliveryRadiusMiles'] != null) {
+          AppConstants.dynamicDeliveryRadiusMiles =
+              (settings['maxDeliveryRadiusMiles'] as num).toDouble();
+        }
+      }
+
       final driverId = _currentUser!.id;
       final liveAssigned = await DeliveryApiService.fetchAssignedOrders(
         driverId,

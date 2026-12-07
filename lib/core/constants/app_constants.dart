@@ -11,9 +11,12 @@ class AppConstants {
   static const String restaurantPhoneDialable = '+12424626299';
   static const String restaurantPhoneSecondary = '+1 (242) 603-5752';
 
-  // Provisional & Verified Coordinates
+  // Provisional & Verified Coordinates (fallback defaults; live values synced from Admin settings)
   static const double restaurantLatitude = 25.068135;
   static const double restaurantLongitude = -77.327188;
+  static double dynamicRestaurantLatitude = restaurantLatitude;
+  static double dynamicRestaurantLongitude = restaurantLongitude;
+  static double dynamicDeliveryRadiusMiles = 3.0;
 
   // Delivery Geofencing
   static const double deliveryRadiusMiles = 3.0;
