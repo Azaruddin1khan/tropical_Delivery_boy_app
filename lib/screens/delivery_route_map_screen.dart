@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart' as ll;
 
 import '../core/constants/app_constants.dart';
@@ -45,11 +47,14 @@ class _DeliveryRouteMapScreenState extends State<DeliveryRouteMapScreen>
 
   bool _isNavigating = true;
   final bool _useSimulatedRoute = false;
+  List<ll.LatLng> _activeRoute = [];
 
   @override
   void initState() {
     super.initState();
     _mapController = MapController();
+    _activeRoute = [storeLocation, customerLocation];
+    _fetchLiveRoadRoute(storeLocation, customerLocation);
 
     // 60 FPS Buttery-Smooth Continuous Route Animation (Zero Lag, Zero Hang)
     _animController = AnimationController(
@@ -58,6 +63,42 @@ class _DeliveryRouteMapScreenState extends State<DeliveryRouteMapScreen>
     );
 
     _animController.repeat();
+  }
+
+  Future<void> _fetchLiveRoadRoute(ll.LatLng start, ll.LatLng end) async {
+    try {
+      final dLat = (start.latitude - end.latitude).abs();
+      final dLng = (start.longitude - end.longitude).abs();
+      if (dLat > 0.8 || dLng > 0.8) return;
+
+      final url = Uri.parse(
+        'https://router.project-osrm.org/route/v1/driving/'
+        '${start.longitude},${start.latitude};${end.longitude},${end.latitude}'
+        '?overview=full&geometries=geojson',
+      );
+      final response = await http.get(url).timeout(const Duration(seconds: 6));
+      if (response.statusCode == 200 && mounted) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final routes = data['routes'] as List?;
+        if (routes != null && routes.isNotEmpty) {
+          final coords =
+              routes[0]['geometry']['coordinates'] as List<dynamic>;
+          final parsed = coords
+              .map(
+                (c) => ll.LatLng(
+                  (c[1] as num).toDouble(),
+                  (c[0] as num).toDouble(),
+                ),
+              )
+              .toList();
+          if (parsed.length > 1) {
+            setState(() {
+              _activeRoute = parsed;
+            });
+          }
+        }
+      }
+    } catch (_) {}
   }
 
   @override
@@ -352,12 +393,14 @@ class _DeliveryRouteMapScreenState extends State<DeliveryRouteMapScreen>
                 },
               ),
 
-              // Real Road-Snapped Route (Static 60 FPS GPU rendered)
+              // Real Road-Snapped Route (OSRM Dynamic Road Route)
               PolylineLayer(
                 polylines: [
                   // Outer subtle border
                   Polyline(
-                    points: kNassauStreetRoute,
+                    points: _activeRoute.isNotEmpty
+                        ? _activeRoute
+                        : kNassauStreetRoute,
                     color: const Color(0xFF1565C0).withValues(alpha: 0.35),
                     strokeWidth: 8.0,
                     strokeCap: StrokeCap.round,
@@ -365,7 +408,9 @@ class _DeliveryRouteMapScreenState extends State<DeliveryRouteMapScreen>
                   ),
                   // Vibrant Blue Road Route
                   Polyline(
-                    points: kNassauStreetRoute,
+                    points: _activeRoute.isNotEmpty
+                        ? _activeRoute
+                        : kNassauStreetRoute,
                     color: const Color(0xFF1E88E5),
                     strokeWidth: 5.2,
                     strokeCap: StrokeCap.round,
